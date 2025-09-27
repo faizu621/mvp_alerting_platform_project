@@ -1,0 +1,86 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>User Alerts</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-purple-100 min-h-screen">
+  <div class="max-w-2xl mx-auto py-8">
+    <h1 class="text-3xl font-bold mb-6 text-purple-700 flex items-center gap-2">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-purple-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M12 20h.01M4 4v16h16V4H4z" /></svg>
+      My Alerts
+    </h1>
+    <div id="alerts"></div>
+    <div id="feedback" class="mt-4"></div>
+  </div>
+  <script>
+    function severityColor(sev) {
+      if(sev==='critical') return 'bg-red-100 text-red-700';
+      if(sev==='warning') return 'bg-yellow-100 text-yellow-700';
+      return 'bg-blue-100 text-blue-700';
+    }
+    function stateBadge(state) {
+      if(state==='read') return '<span class="bg-green-100 text-green-700 px-2 py-1 rounded text-xs">Read</span>';
+      if(state==='snoozed') return '<span class="bg-yellow-100 text-yellow-700 px-2 py-1 rounded text-xs">Snoozed</span>';
+      return '<span class="bg-purple-100 text-purple-700 px-2 py-1 rounded text-xs">Unread</span>';
+    }
+    async function fetchAlerts() {
+      let res = await fetch("/api/alerts/");
+      if (!res.ok) {
+        document.getElementById("alerts").innerHTML =
+          "<p class='text-red-500'>Failed to load alerts</p>";
+        return;
+      }
+      let data = await res.json();
+      let html = "";
+      if(data.length===0) html = '<div class="text-gray-500">No alerts assigned to you.</div>';
+      data.forEach(alert => {
+        html += `
+          <div class="shadow-lg rounded-xl p-5 mb-6 border ${severityColor(alert.severity)}">
+            <div class="flex justify-between items-center mb-2">
+              <h2 class="text-xl font-semibold">${alert.title}</h2>
+              ${stateBadge(alert.state)}
+            </div>
+            <p class="text-gray-700 mb-2">${alert.message}</p>
+            <div class="flex gap-2 text-sm mb-2">
+              <span class="font-bold">Severity:</span> <span>${alert.severity}</span>
+              ${alert.snoozed_until ? '<span class="ml-2 text-yellow-700">(Snoozed today)</span>' : ''}
+            </div>
+            <div class="mt-2 flex gap-2">
+              <button onclick="markRead(${alert.id})" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-1 rounded shadow">Mark Read</button>
+              <button onclick="snooze(${alert.id})" class="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-1 rounded shadow">Snooze</button>
+            </div>
+          </div>
+        `;
+      });
+      document.getElementById("alerts").innerHTML = html;
+    }
+    function getCookie(name) {
+      let v = document.cookie.match('(^|;) ?' + name + '=([^;]*)(;|$)');
+      return v ? v[2] : null;
+    }
+    async function markRead(id) {
+      let res = await fetch(`/api/alerts/${id}/mark_read/`, {
+        method: 'POST',
+        headers: {'X-CSRFToken': getCookie('csrftoken')}
+      });
+      document.getElementById('feedback').innerHTML = res.ok ? '<div class="text-green-600">Marked as read!</div>' : '<div class="text-red-600">Failed to mark as read.</div>';
+      fetchAlerts();
+      setTimeout(()=>{document.getElementById('feedback').innerHTML='';},1500);
+    }
+    async function snooze(id) {
+      let res = await fetch(`/api/alerts/${id}/snooze/`, {
+        method: 'POST',
+        headers: {'X-CSRFToken': getCookie('csrftoken')}
+      });
+      document.getElementById('feedback').innerHTML = res.ok ? '<div class="text-yellow-700">Snoozed for today!</div>' : '<div class="text-red-600">Failed to snooze.</div>';
+      fetchAlerts();
+      setTimeout(()=>{document.getElementById('feedback').innerHTML='';},1500);
+    }
+    fetchAlerts();
+  </script>
+</body>
+</html>

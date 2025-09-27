@@ -1,0 +1,38 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Alerts Dashboard</title>
+  <script>
+  async function fetchAlerts(){
+    const res = await fetch('/api/alerts/');
+    if(res.status===403){ document.getElementById('content').innerHTML='Please login via /admin/'; return }
+    const data = await res.json();
+    const el = document.getElementById('content');
+    el.innerHTML = data.map(a => `
+      <div style="border:1px solid #ddd;padding:12px;margin:8px;border-radius:6px;">
+        <h3>${a.title} <small>(${a.severity})</small></h3>
+        <p>${a.message}</p>
+        <p>State: ${a.state} ${a.snoozed_until?('(snoozed)':'')}</p>
+        <button onclick="markRead(${a.id})">Mark Read</button>
+        <button onclick="snooze(${a.id})">Snooze Today</button>
+      </div>`).join('');
+  }
+  async function snooze(id){ await fetch('/api/alerts/'+id+'/snooze/',{method:'POST',headers:{'X-CSRFToken':getCookie('csrftoken')}}); fetchAlerts(); }
+  async function markRead(id){ await fetch('/api/alerts/'+id+'/mark_read/',{method:'POST',headers:{'X-CSRFToken':getCookie('csrftoken')}}); fetchAlerts(); }
+  function getCookie(name) {
+    let v = document.cookie.match('(^|;) ?' + name + '=([^;]*)(;|$)');
+    return v ? v[2] : null;
+  }
+  window.onload = fetchAlerts;
+  </script>
+</head>
+<body>
+  <div style="max-width:800px;margin:20px auto">
+    <h1>Alerts Dashboard (In-App)</h1>
+    <p>Open an admin session at <a href="/admin/">/admin/</a> to create alerts or use API endpoints.</p>
+    <div id="content">Loading...</div>
+  </div>
+</body>
+</html>

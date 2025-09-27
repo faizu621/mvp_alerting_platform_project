@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Login</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-purple-100 min-h-screen flex items-center justify-center">
+  <div class="bg-white p-8 rounded-xl shadow-lg w-full max-w-md">
+    <h1 class="text-2xl font-bold mb-6 text-purple-700 text-center">Login</h1>
+    <form method="post" action="" class="space-y-4">
+      {% csrf_token %}
+      <input type="text" name="username" placeholder="Username" class="border p-2 w-full rounded" required>
+      <input type="password" name="password" placeholder="Password" class="border p-2 w-full rounded" required>
+      <button type="submit" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded w-full">Login</button>
+      {% if error %}
+        <div class="text-red-600 mt-2 text-center">{{ error }}</div>
+      {% endif %}
+    </form>
+  </div>
+</body>
+</html>
